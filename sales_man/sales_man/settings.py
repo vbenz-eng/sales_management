@@ -79,7 +79,7 @@ else:
             'ENGINE': 'django.db.backends.postgresql',
             'NAME': 'sales_db',
             'USER': 'postgres',
-            'PASSWORD': os.environ.get("DB_PASSWORD", ""),
+            'PASSWORD': os.environ.get("DB_PASSWORD", "1234Remme_"),
             'HOST': 'localhost',
             'PORT': '5432',
         }
