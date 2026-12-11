@@ -11,11 +11,23 @@
 </head>
 <body>
     <header class="app-header">
-        <div class="brand">
-            <span class="brand-mark">V</span>
-            <div class="brand-text">
-                <h1>Vision Enterprise Billing</h1>
-                <p>Point of sale &amp; stock ledger</p>
+        <div class="header-inner">
+            <div class="brand">
+                <span class="brand-mark">V</span>
+                <div class="brand-text">
+                    <h1>Vision Enterprise Billing</h1>
+                    <p>Point of sale &amp; stock ledger</p>
+                </div>
+            </div>
+            <div class="header-user">
+                <span>{{ request.user.username }}</span>
+                {% if request.user.is_staff %}
+                    <a class="btn-secondary" href="{% url 'user_management' %}">Manage users</a>
+                {% endif %}
+                <form method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button class="btn-secondary" type="submit">Sign out</button>
+                </form>
             </div>
         </div>
     </header>
@@ -27,12 +39,14 @@
         <button class="tab" role="tab" aria-selected="false" aria-controls="panel-inventory" data-target="panel-inventory">
             Inventory overview
         </button>
-        <button class="tab" role="tab" aria-selected="false" aria-controls="panel-add-stock" data-target="panel-add-stock">
-            Add stock
-        </button>
-        <button class="tab" role="tab" aria-selected="false" aria-controls="panel-del-stock" data-target="panel-del-stock">
-            Del stock
-        </button>
+        {% if request.user.is_staff %}
+            <button class="tab" role="tab" aria-selected="false" aria-controls="panel-add-stock" data-target="panel-add-stock">
+                Add stock
+            </button>
+            <button class="tab" role="tab" aria-selected="false" aria-controls="panel-del-stock" data-target="panel-del-stock">
+                Del stock
+            </button>
+        {% endif %}
         <button class="tab" role="tab" aria-selected="false" aria-controls="panel-history" data-target="panel-history">
             Sales history
         </button>
@@ -53,7 +67,8 @@
             </form>
 
             {% if cart_lines %}
-                <table class="inventory-table" style="text-align: left; margin-top: 20px;">
+                <div class="table-wrap cart-table-wrap">
+                <table class="inventory-table">
                     <thead>
                         <tr>
                             <th>Item</th>
@@ -73,15 +88,19 @@
                                     {% csrf_token %}
                                     <input type="hidden" name="form_type" value="sell_remove">
                                     <input type="hidden" name="item_id" value="{{ line.item.pk }}">
-                                    <button class="btn-primary" type="submit">Remove</button>
+                                    <button class="btn-danger" type="submit">Remove</button>
                                 </form>
                             </td>
                         </tr>
                         {% endfor %}
                     </tbody>
                 </table>
+                </div>
 
-                <p style="margin-top: 16px; font-weight: 600;">Total: Ksh {{ cart_total }}</p>
+                <div class="cart-total">
+                    <span>Sale total</span>
+                    <strong>Ksh {{ cart_total }}</strong>
+                </div>
 
                 <form method="post">
                     {% csrf_token %}
@@ -89,7 +108,7 @@
                     <button class="btn-primary" type="submit">Checkout</button>
                 </form>
             {% else %}
-                <div class="placeholder-card" style="margin-top: 20px;">
+                <div class="placeholder-card">
                     <p>No items added to this sale yet.</p>
                 </div>
             {% endif %}
@@ -101,13 +120,15 @@
                 <p>Current stock levels across all items.</p>
             </div>
             {% if inventory %}
-                <table class="inventory-table" style="text-align: left;">
+                <div class="table-wrap">
+                <table class="inventory-table">
                     <thead>
                         <tr>
                             <th>Name</th>
                             <th>Description</th>
                             <th>Quantity</th>
                             <th>Price</th>
+                            {% if request.user.is_staff %}<th>Actions</th>{% endif %}
                         </tr>
                     </thead>
                     <tbody>
@@ -117,10 +138,14 @@
                             <td>{{ item.description }}</td>
                             <td>{{ item.quantity }}</td>
                             <td>Ksh {{ item.price }}</td>
+                            {% if request.user.is_staff %}
+                                <td><a class="btn-secondary" href="{% url 'edit_inventory_item' item.id %}">Edit</a></td>
+                            {% endif %}
                         </tr>
                         {% endfor %}
                     </tbody>
                 </table>
+                </div>
             {% else %}
                 <div class="placeholder-card">
                     <p>No inventory items yet. Add stock to see it listed here.</p>
@@ -128,32 +153,33 @@
             {% endif %}
         </section>
 
-        <section id="panel-add-stock" class="panel" role="tabpanel" hidden>
-            <div class="panel-head">
-                <h2>Add stock</h2>
-                <p>Record new stock coming into the shop.</p>
-            </div>
-            <form method="post" class="stock-form">
-                {% csrf_token %}
-                <input type="hidden" name="form_type" value="add">
-                {{ form.as_p }}
-                <button class="btn-primary" type="submit">Save item</button>
-            </form>
-        </section>
+        {% if request.user.is_staff %}
+            <section id="panel-add-stock" class="panel" role="tabpanel" hidden>
+                <div class="panel-head">
+                    <h2>Add stock</h2>
+                    <p>Record new stock coming into the shop.</p>
+                </div>
+                <form method="post" class="stock-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="form_type" value="add">
+                    {{ form.as_p }}
+                    <button class="btn-primary" type="submit">Save item</button>
+                </form>
+            </section>
 
-        
-        <section id="panel-del-stock" class="panel" role="tabpanel" hidden>
-            <div class="panel-head">
-                <h2>Del stock</h2>
-                <p>Remove selected stock from the shop.</p>
-            </div>
-            <form method="post" class="stock-form">
-                {% csrf_token %}
-                <input type="hidden" name="form_type" value="delete">
-                {{ delete_form.as_p }}
-                <button class="btn-primary" type="submit">Del item</button>
-            </form>
-        </section>
+            <section id="panel-del-stock" class="panel" role="tabpanel" hidden>
+                <div class="panel-head">
+                    <h2>Del stock</h2>
+                    <p>Remove selected stock from the shop.</p>
+                </div>
+                <form method="post" class="stock-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="form_type" value="delete">
+                    {{ delete_form.as_p }}
+                    <button class="btn-primary" type="submit">Del item</button>
+                </form>
+            </section>
+        {% endif %}
 
         <section id="panel-history" class="panel" role="tabpanel" hidden>
             <div class="panel-head">
@@ -162,11 +188,13 @@
             </div>
             {% if sales_history %}
                 {% for sale in sales_history %}
-                <table class="inventory-table" style="text-align: left; margin-bottom: 20px;">
+                <div class="sale-card">
+                <table class="inventory-table sale-table">
                     <thead>
                         <tr>
-                            <th colspan="3">
-                                Sale #{{ sale.pk }} — {{ sale.created_at|date:"N j, Y, P" }}
+                            <th colspan="3" class="sale-heading">
+                                <span>Sale #{{ sale.pk }}</span>
+                                <time>{{ sale.created_at|date:"N j, Y, P" }}</time>
                             </th>
                         </tr>
                         <tr>
@@ -184,11 +212,12 @@
                         </tr>
                         {% endfor %}
                         <tr>
-                            <td colspan="2" style="font-weight: 600;">Total</td>
-                            <td style="font-weight: 600;">Ksh {{ sale.total }}</td>
+                            <td colspan="2" class="sale-total-label">Total</td>
+                            <td class="sale-total-value">Ksh {{ sale.total }}</td>
                         </tr>
                     </tbody>
                 </table>
+                </div>
                 {% endfor %}
             {% else %}
                 <div class="placeholder-card">

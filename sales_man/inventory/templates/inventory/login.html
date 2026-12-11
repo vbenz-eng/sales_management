@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign in - Vision Billing System</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'inventory/styles.css' %}">
+</head>
+<body class="auth-page">
+    <main class="auth-card">
+        <h1>Vision Billing System</h1>
+        <p>Sign in to manage inventory and sales.</p>
+
+        <form method="post">
+            {% csrf_token %}
+            {{ form.as_p }}
+            {% if next %}
+                <input type="hidden" name="next" value="{{ next }}">
+            {% endif %}
+            <button class="btn-primary" type="submit">Sign in</button>
+        </form>
+    </main>
+</body>
+</html>

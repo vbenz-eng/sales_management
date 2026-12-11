@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit stock - Vision Billing System</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'inventory/styles.css' %}">
+</head>
+<body>
+    <header class="app-header">
+        <div class="header-inner">
+            <div class="brand">
+                <span class="brand-mark">V</span>
+                <div class="brand-text">
+                    <h1>Vision Enterprise Billing</h1>
+                    <p>Stock administration</p>
+                </div>
+            </div>
+            <div class="header-user">
+                <span>{{ request.user.username }}</span>
+                <a class="btn-secondary" href="{% url 'index' %}">Back to dashboard</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="panels">
+        <section class="panel">
+            <div class="panel-head">
+                <h2>Edit stock details</h2>
+                <p>Update {{ item.name }}.</p>
+            </div>
+            <form method="post" class="stock-form">
+                {% csrf_token %}
+                {{ form.as_p }}
+                <button class="btn-primary" type="submit">Save stock details</button>
+            </form>
+        </section>
+    </main>
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage users - Vision Billing System</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'inventory/styles.css' %}">
+</head>
+<body>
+    <header class="app-header">
+        <div class="header-inner">
+            <div class="brand">
+                <span class="brand-mark">V</span>
+                <div class="brand-text">
+                    <h1>Vision Enterprise Billing</h1>
+                    <p>User administration</p>
+                </div>
+            </div>
+            <div class="header-user">
+                <span>{{ request.user.username }}</span>
+                <a class="btn-secondary" href="{% url 'index' %}">Back to dashboard</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="panels">
+        <section class="panel">
+            <div class="panel-head">
+                <h2>Manage user accounts</h2>
+                <p>Create administrator or normal seller accounts. Sellers can process sales but cannot change stock.</p>
+            </div>
+
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="placeholder-card">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+
+            <form method="post" class="stock-form">
+                {% csrf_token %}
+                {{ form.as_p }}
+                <button class="btn-primary" type="submit">Create account</button>
+            </form>
+
+            <div class="panel-head" style="margin-top: 32px;">
+                <h2>Existing accounts</h2>
+            </div>
+            <div class="table-wrap">
+                <table class="inventory-table">
+                    <thead>
+                        <tr>
+                            <th>Username</th>
+                            <th>Account type</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for user in users %}
+                        <tr>
+                            <td>{{ user.username }}</td>
+                            <td>
+                                {% if user.is_superuser %}Root administrator
+                                {% elif user.is_staff %}Administrator
+                                {% else %}Normal seller{% endif %}
+                            </td>
+                            <td class="account-actions">
+                                {% if user != request.user %}
+                                    {% if not user.is_superuser %}
+                                        <a class="btn-secondary" href="{% url 'edit_user' user.id %}">Edit</a>
+                                        <form method="post" action="{% url 'delete_user' user.id %}" onsubmit="return confirm('Delete account {{ user.username }}?');">
+                                            {% csrf_token %}
+                                            <button class="btn-danger" type="submit">Delete</button>
+                                        </form>
+                                    {% endif %}
+                                {% else %}
+                                    Current account
+                                {% endif %}
+                                {% if user.is_superuser and user != request.user %}Protected root account{% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</body>
+</html>

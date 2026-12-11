@@ -1,10 +1,93 @@
 from decimal import Decimal
 
-from django.shortcuts import render, redirect
+from django.contrib import messages
+from django.contrib.auth import get_user_model
+from django.core.exceptions import PermissionDenied
+from django.shortcuts import get_object_or_404, render, redirect
 from .models import Inventory, Sale, SaleItem
 from .serializers import InventorySerializer
-from .forms import InventoryForm, DeleteStockForm, SellItemForm
+from .forms import (
+    AccountCreationForm,
+    AccountUpdateForm,
+    InventoryForm,
+    DeleteStockForm,
+    SellItemForm,
+)
 from rest_framework import viewsets
+from rest_framework.permissions import BasePermission, SAFE_METHODS
+from django.contrib.auth.decorators import login_required
+from django.views.decorators.http import require_POST
+
+
+def _require_staff(request):
+    if not request.user.is_staff:
+        raise PermissionDenied
+
+
+@login_required
+def user_management(request):
+    _require_staff(request)
+
+    form = AccountCreationForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        messages.success(request, 'Account created successfully.')
+        return redirect('user_management')
+
+    users = get_user_model().objects.order_by('username')
+    return render(request, 'inventory/user_management.html', {
+        'form': form,
+        'users': users,
+    })
+
+
+@login_required
+def edit_user(request, user_id):
+    _require_staff(request)
+    user = get_object_or_404(get_user_model(), pk=user_id)
+    if user.pk == request.user.pk or user.is_superuser:
+        raise PermissionDenied
+
+    form = AccountUpdateForm(request.POST or None, instance=user)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        messages.success(request, 'Account updated successfully.')
+        return redirect('user_management')
+
+    return render(request, 'inventory/edit_user.html', {
+        'form': form,
+        'account': user,
+    })
+
+
+@login_required
+@require_POST
+def delete_user(request, user_id):
+    _require_staff(request)
+    user = get_object_or_404(get_user_model(), pk=user_id)
+    if user.pk == request.user.pk or user.is_superuser:
+        raise PermissionDenied
+
+    username = user.username
+    user.delete()
+    messages.success(request, f'Account "{username}" deleted.')
+    return redirect('user_management')
+
+
+@login_required
+def edit_inventory_item(request, item_id):
+    _require_staff(request)
+    item = get_object_or_404(Inventory, pk=item_id)
+    form = InventoryForm(request.POST or None, instance=item)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        messages.success(request, 'Stock details updated successfully.')
+        return redirect('index')
+
+    return render(request, 'inventory/edit_inventory_item.html', {
+        'form': form,
+        'item': item,
+    })
 
 
 def _get_cart(request):
@@ -32,6 +115,7 @@ def _cart_lines(cart):
     return lines, total, valid_cart
 
 
+@login_required
 def index(request):
     add_form = InventoryForm()
     delete_form = DeleteStockForm()
@@ -43,12 +127,14 @@ def index(request):
         form_type = request.POST.get('form_type')
 
         if form_type == 'add':
+            _require_staff(request)
             add_form = InventoryForm(request.POST)
             if add_form.is_valid():
                 add_form.save()
                 return redirect('index')
 
         elif form_type == 'delete':
+            _require_staff(request)
             delete_form = DeleteStockForm(request.POST)
             if delete_form.is_valid():
                 item = delete_form.cleaned_data['item']
@@ -140,6 +226,16 @@ def index(request):
     })
 
 
+class IsStaffOrReadOnly(BasePermission):
+    def has_permission(self, request, view):
+        return bool(
+            request.user
+            and request.user.is_authenticated
+            and (request.method in SAFE_METHODS or request.user.is_staff)
+        )
+
+
 class InventoryListView(viewsets.ModelViewSet):
     queryset = Inventory.objects.all().order_by('created_at')
     serializer_class = InventorySerializer
+    permission_classes = [IsStaffOrReadOnly]
