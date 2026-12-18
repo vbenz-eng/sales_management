@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: sales-management
+    runtime: python
+    plan: free
+    rootDir: sales_man
+    buildCommand: ./build.sh
+    startCommand: gunicorn sales_man.wsgi:application
+    healthCheckPath: /
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "False"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: sales-management-db
+          property: connectionString
+
+databases:
+  - name: sales-management-db
+    plan: free

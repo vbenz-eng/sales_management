@@ -22,6 +22,10 @@ RENDER_HOST = os.environ.get("RENDER_EXTERNAL_HOSTNAME")
 if RENDER_HOST:
     ALLOWED_HOSTS.append(RENDER_HOST)
     CSRF_TRUSTED_ORIGINS = [f"https://{RENDER_HOST}"]
+else:
+    CSRF_TRUSTED_ORIGINS = []
+
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 
 INSTALLED_APPS = [
@@ -34,6 +38,8 @@ INSTALLED_APPS = [
     'inventory',
     'rest_framework',
 ]
+
+DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
@@ -71,7 +77,10 @@ WSGI_APPLICATION = 'sales_man.wsgi.application'
 # with the password read from the DB_PASSWORD environment variable.
 if os.environ.get("DATABASE_URL"):
     DATABASES = {
-        'default': dj_database_url.config(conn_max_age=600, ssl_require=False)
+        'default': dj_database_url.config(
+            conn_max_age=600,
+            ssl_require=os.environ.get("DATABASE_SSL_REQUIRE", "True") == "True",
+        )
     }
 else:
     DATABASES = {
@@ -79,7 +88,7 @@ else:
             'ENGINE': 'django.db.backends.postgresql',
             'NAME': 'sales_db',
             'USER': 'postgres',
-            'PASSWORD': os.environ.get("DB_PASSWORD", "1234Remme_"),
+            'PASSWORD': os.environ.get("DB_PASSWORD", ""),
             'HOST': 'localhost',
             'PORT': '5432',
         }

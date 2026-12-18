@@ -207,6 +207,13 @@ def index(request):
 
     inventory = Inventory.objects.all().order_by('-created_at')
     serializer = InventorySerializer(inventory, many=True)
+    sell_items = [
+        {
+            'item': item,
+            'cart_quantity': cart.get(str(item.pk), 0),
+        }
+        for item in Inventory.objects.order_by('name')
+    ]
 
     sales_history = (
         Sale.objects
@@ -217,6 +224,7 @@ def index(request):
 
     return render(request, 'inventory/index.html', {
         'inventory': serializer.data,
+        'sell_items': sell_items,
         'form': add_form,
         'delete_form': delete_form,
         'sell_form': sell_form,

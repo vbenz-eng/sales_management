@@ -31,6 +31,37 @@ class AuthenticationTests(TestCase):
         response = self.client.get(reverse('index'))
         self.assertEqual(response.status_code, 200)
 
+    def test_sell_grid_lists_products_and_adds_selected_item_to_cart(self):
+        item = Inventory.objects.create(
+            name='Grid product',
+            description='Shown on the sell screen',
+            quantity=3,
+            price='12.00',
+        )
+        Inventory.objects.create(
+            name='Unavailable product',
+            description='Out of stock',
+            quantity=0,
+            price='15.00',
+        )
+        self.client.login(username='cashier', password='test-password-123')
+
+        page = self.client.get(reverse('index'))
+
+        self.assertContains(page, 'class="sell-grid"')
+        self.assertContains(page, 'Grid product')
+        self.assertContains(page, 'Unavailable product')
+        self.assertContains(page, 'Out of stock')
+
+        response = self.client.post(reverse('index'), {
+            'form_type': 'sell_add',
+            'item': item.pk,
+            'quantity': 1,
+        })
+
+        self.assertRedirects(response, reverse('index'))
+        self.assertEqual(self.client.session['cart'], {str(item.pk): 1})
+
     def test_staff_can_create_user_accounts(self):
         User.objects.create_user(
             username='admin',

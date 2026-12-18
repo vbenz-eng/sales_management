@@ -59,12 +59,58 @@
                 <p>Ring up items and close out a sale.</p>
             </div>
 
-            <form method="post" class="stock-form">
-                {% csrf_token %}
-                <input type="hidden" name="form_type" value="sell_add">
-                {{ sell_form.as_p }}
-                <button class="btn-primary" type="submit">Add item</button>
-            </form>
+            {% if sell_form.errors %}
+                <div class="sell-errors" role="alert">
+                    {{ sell_form.errors }}
+                </div>
+            {% endif %}
+
+            {% if sell_items %}
+                <div class="sell-grid">
+                    {% for entry in sell_items %}
+                        <form method="post" class="product-card">
+                            {% csrf_token %}
+                            <input type="hidden" name="form_type" value="sell_add">
+                            <input type="hidden" name="item" value="{{ entry.item.pk }}">
+                            <input type="hidden" name="quantity" value="1">
+                            <div class="product-card-info">
+                                <h3>{{ entry.item.name }}</h3>
+                                <p>{{ entry.item.description|default:"No description" }}</p>
+                            </div>
+                            <div class="product-card-meta">
+                                <strong>Ksh {{ entry.item.price }}</strong>
+                                <span>
+                                    {% if entry.item.quantity > 0 %}
+                                        {{ entry.item.quantity }} in stock
+                                    {% else %}
+                                        Out of stock
+                                    {% endif %}
+                                </span>
+                            </div>
+                            {% if entry.cart_quantity %}
+                                <p class="product-cart-quantity">
+                                    {{ entry.cart_quantity }} in cart
+                                </p>
+                            {% endif %}
+                            <button
+                                class="btn-primary"
+                                type="submit"
+                                {% if entry.item.quantity <= entry.cart_quantity %}disabled{% endif %}
+                            >
+                                {% if entry.item.quantity <= entry.cart_quantity %}
+                                    {% if entry.item.quantity > 0 %}All available in cart{% else %}Out of stock{% endif %}
+                                {% else %}
+                                    Add to cart
+                                {% endif %}
+                            </button>
+                        </form>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="placeholder-card">
+                    <p>No items are available to sell. Add stock to see it listed here.</p>
+                </div>
+            {% endif %}
 
             {% if cart_lines %}
                 <div class="table-wrap cart-table-wrap">
