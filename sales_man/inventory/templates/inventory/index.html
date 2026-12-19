@@ -166,31 +166,28 @@
                 <p>Current stock levels across all items.</p>
             </div>
             {% if inventory %}
-                <div class="table-wrap">
-                <table class="inventory-table">
-                    <thead>
-                        <tr>
-                            <th>Name</th>
-                            <th>Description</th>
-                            <th>Quantity</th>
-                            <th>Price</th>
-                            {% if request.user.is_staff %}<th>Actions</th>{% endif %}
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for item in inventory %}
-                        <tr>
-                            <td>{{ item.name }}</td>
-                            <td>{{ item.description }}</td>
-                            <td>{{ item.quantity }}</td>
-                            <td>Ksh {{ item.price }}</td>
+                <div class="inventory-grid">
+                    {% for item in inventory %}
+                        <article class="inventory-card">
+                            <div class="inventory-card-info">
+                                <h3>{{ item.name }}</h3>
+                                <p>{{ item.description|default:"No description" }}</p>
+                            </div>
+                            <div class="inventory-card-meta">
+                                <div>
+                                    <span>In stock</span>
+                                    <strong>{{ item.quantity }}</strong>
+                                </div>
+                                <div>
+                                    <span>Price</span>
+                                    <strong>Ksh {{ item.price }}</strong>
+                                </div>
+                            </div>
                             {% if request.user.is_staff %}
-                                <td><a class="btn-secondary" href="{% url 'edit_inventory_item' item.id %}">Edit</a></td>
+                                <a class="btn-secondary" href="{% url 'edit_inventory_item' item.id %}">Edit item</a>
                             {% endif %}
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+                        </article>
+                    {% endfor %}
                 </div>
             {% else %}
                 <div class="placeholder-card">

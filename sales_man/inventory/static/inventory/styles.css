@@ -347,6 +347,65 @@ body {
     transform: none;
 }
 
+.inventory-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    grid-auto-flow: row;
+    grid-auto-rows: 1fr;
+    align-items: stretch;
+    gap: 14px;
+}
+
+.inventory-card {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 18px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--card);
+    box-shadow: var(--shadow);
+}
+
+.inventory-card-info {
+    flex: 1;
+}
+
+.inventory-card-info h3 {
+    margin: 0 0 6px;
+    font-size: 1rem;
+}
+
+.inventory-card-info p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.85rem;
+    line-height: 1.45;
+}
+
+.inventory-card-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.inventory-card-meta div {
+    display: grid;
+    gap: 4px;
+}
+
+.inventory-card-meta span {
+    color: var(--muted);
+    font-size: 0.78rem;
+}
+
+.inventory-card-meta strong {
+    color: var(--brand-dark);
+    font: 600 0.9rem var(--font-num);
+}
+
 .table-wrap,
 .sale-card {
     overflow: hidden;
